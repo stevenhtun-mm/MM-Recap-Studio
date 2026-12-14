@@ -226,6 +226,13 @@
             <span class="hidden sm:inline">App ထည့်မည်</span>
           </button>
 
+          <!-- Gemini API Key Settings (For GitHub Pages / Self-Hosting) -->
+          <button id="btnOpenApiKeyModal" type="button" class="px-2.5 py-1.5 rounded-xl text-xs font-medium bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 transition inline-flex items-center gap-1.5" title="GitHub Pages / ကိုယ်ပိုင် Server တွင် သုံးရန် Gemini API Key ထည့်သွင်းပါ">
+            <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">API Key</span>
+            <span id="apiKeyStatusDot" class="w-2 h-2 rounded-full bg-zinc-500"></span>
+          </button>
+
           <!-- Admin Members CRUD Button -->
           <button id="btnOpenMembersModal" type="button" class="hidden px-2.5 py-1.5 rounded-xl text-xs font-medium bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 transition inline-flex items-center gap-1.5 relative">
             <i data-lucide="users" class="w-3.5 h-3.5"></i>
@@ -799,6 +806,41 @@
   </div>
 
   <!-- ===================================================================== -->
+  <!-- GEMINI API KEY MODAL (For GitHub Pages & External Deployment)         -->
+  <!-- ===================================================================== -->
+  <div id="apiKeyModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-studio-900 border border-zinc-800 rounded-2xl shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-zinc-800 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i data-lucide="key-round" class="w-5 h-5 text-sky-400"></i>
+          <h3 class="text-sm font-bold text-white">Gemini API Key ချိတ်ဆက်ရန်</h3>
+        </div>
+        <button id="btnCloseApiKeyModal" type="button" class="p-1.5 rounded-lg bg-studio-800 hover:bg-zinc-700 text-zinc-300">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="apiKeyForm" class="p-5 space-y-4 text-xs text-zinc-300">
+        <div class="p-3 rounded-xl bg-sky-500/10 border border-sky-500/30 text-sky-200 leading-relaxed">
+          <strong>GitHub Pages / ကိုယ်ပိုင် Website</strong> တွင် AI စစ်ဆေးဘာသာပြန်ခြင်းနှင့် မြန်မာအသံထုတ်ယူခြင်း အလုပ်လုပ်ရန် Google AI Studio မှ ရယူထားသော <strong>Gemini API Key</strong> ကို ထည့်သွင်းပေးရန် လိုအပ်ပါသည်။ (Key ကို သင်၏ Browser ထဲတွင်သာ လုံခြုံစွာ သိမ်းဆည်းပါမည်။)
+        </div>
+        <div>
+          <label for="geminiApiKeyInput" class="block text-xs font-medium text-zinc-300 mb-1.5">Gemini API Key (AIza...)</label>
+          <input id="geminiApiKeyInput" type="password" placeholder="AIzaSy..." autocomplete="off" class="w-full rounded-xl bg-studio-950 border border-zinc-800 focus:border-sky-500 px-3.5 py-2.5 text-sm text-white focus:outline-none font-mono" />
+        </div>
+        <div class="flex items-center justify-between gap-2">
+          <button id="btnClearApiKey" type="button" class="px-3.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 font-semibold transition">
+            Key ဖျက်မည်
+          </button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-zinc-950 font-bold transition inline-flex items-center gap-1.5">
+            <i data-lucide="save" class="w-3.5 h-3.5"></i>
+            <span>သိမ်းဆည်းမည်</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
   <!-- APPLICATION JAVASCRIPT                                                -->
   <!-- ===================================================================== -->
   <script>
@@ -806,8 +848,23 @@
     // CONFIG, CONSTANTS & GLOBAL STATE
     // =========================================================================
     const apiKey = "";
-    const GEMINI_TEXT_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
-    const GEMINI_TTS_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${apiKey}`;
+    const STORAGE_API_KEY = 'mm_recap_gemini_key_v1';
+
+    function getEffectiveApiKey() {
+      try {
+        const saved = (localStorage.getItem(STORAGE_API_KEY) || '').trim();
+        if (saved) return saved;
+      } catch (e) {}
+      return apiKey;
+    }
+
+    function getGeminiTextUrl() {
+      return `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${encodeURIComponent(getEffectiveApiKey())}`;
+    }
+
+    function getGeminiTtsUrl() {
+      return `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${encodeURIComponent(getEffectiveApiKey())}`;
+    }
 
     const STORAGE_MEMBERS_KEY = 'mm_recap_members_v2';
     const STORAGE_SESSION_KEY = 'mm_recap_session_v2';
@@ -906,6 +963,8 @@
       exportFormatSelect: document.getElementById('exportFormatSelect'),
       btnExportVideo: document.getElementById('btnExportVideo'),
       btnInstallPwa: document.getElementById('btnInstallPwa'),
+      btnOpenApiKeyModal: document.getElementById('btnOpenApiKeyModal'),
+      apiKeyStatusDot: document.getElementById('apiKeyStatusDot'),
       btnOpenMembersModal: document.getElementById('btnOpenMembersModal'),
       pendingMembersDot: document.getElementById('pendingMembersDot'),
       btnLogout: document.getElementById('btnLogout'),
@@ -1027,7 +1086,13 @@
       // PWA Modal
       pwaModal: document.getElementById('pwaModal'),
       btnClosePwaModal: document.getElementById('btnClosePwaModal'),
-      btnTriggerNativePwa: document.getElementById('btnTriggerNativePwa')
+      btnTriggerNativePwa: document.getElementById('btnTriggerNativePwa'),
+      // API Key Modal
+      apiKeyModal: document.getElementById('apiKeyModal'),
+      btnCloseApiKeyModal: document.getElementById('btnCloseApiKeyModal'),
+      apiKeyForm: document.getElementById('apiKeyForm'),
+      geminiApiKeyInput: document.getElementById('geminiApiKeyInput'),
+      btnClearApiKey: document.getElementById('btnClearApiKey')
     };
 
     // =========================================================================
@@ -1138,11 +1203,20 @@
           const res = await fetch(url, options);
           if (!res.ok) {
             const errTxt = await res.text().catch(() => '');
-            throw new Error(`HTTP ${res.status}: ${errTxt.slice(0, 140)}`);
+            const err = new Error(`HTTP ${res.status}: ${errTxt.slice(0, 180)}`);
+            err.status = res.status;
+            // Fail fast on authentication / missing API key errors (400/401/403)
+            if (res.status === 400 || res.status === 401 || res.status === 403) {
+              throw err;
+            }
+            throw err;
           }
           return await res.json();
         } catch (err) {
           lastErr = err;
+          if (err.status === 400 || err.status === 401 || err.status === 403) {
+            throw err;
+          }
           if (attempt < maxRetries - 1) {
             await new Promise(r => setTimeout(r, Math.pow(2, attempt) * 1000));
           }
@@ -1150,6 +1224,38 @@
       }
       throw lastErr || new Error('API request failed');
     }
+
+    function updateApiKeyStatusUi() {
+      const hasCustomKey = Boolean(getEffectiveApiKey());
+      el.apiKeyStatusDot.className = hasCustomKey
+        ? 'w-2 h-2 rounded-full bg-emerald-400'
+        : 'w-2 h-2 rounded-full bg-amber-400';
+    }
+
+    el.btnOpenApiKeyModal.addEventListener('click', () => {
+      try {
+        el.geminiApiKeyInput.value = localStorage.getItem(STORAGE_API_KEY) || '';
+      } catch (e) {}
+      el.apiKeyModal.classList.remove('hidden');
+    });
+    el.btnCloseApiKeyModal.addEventListener('click', () => el.apiKeyModal.classList.add('hidden'));
+    el.apiKeyForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const val = el.geminiApiKeyInput.value.trim();
+      try {
+        if (val) localStorage.setItem(STORAGE_API_KEY, val);
+        else localStorage.removeItem(STORAGE_API_KEY);
+      } catch (err) {}
+      updateApiKeyStatusUi();
+      el.apiKeyModal.classList.add('hidden');
+      showToast(val ? 'Gemini API Key သိမ်းဆည်းပြီးပါပြီ! ယခု AI စစ်ဆေးနိုင်ပါပြီ။' : 'API Key ကို ရှင်းလင်းလိုက်ပါပြီ။', 'success');
+    });
+    el.btnClearApiKey.addEventListener('click', () => {
+      try { localStorage.removeItem(STORAGE_API_KEY); } catch (e) {}
+      el.geminiApiKeyInput.value = '';
+      updateApiKeyStatusUi();
+      showToast('သိမ်းဆည်းထားသော API Key ကို ဖျက်လိုက်ပါပြီ။', 'info');
+    });
 
     function setAiProgress(show, label = '', percent = 0) {
       el.aiProgressBox.classList.toggle('hidden', !show);
@@ -2255,13 +2361,18 @@
     }
 
     // Extract high-clarity timestamped keyframes densely within [startSec, endSec] so NO short subtitle is ever skipped
-    async function extractWindowKeyframes(videoEl, startSec, endSec, intervalSec = 1.25, maxFrames = 24) {
+    async function extractWindowKeyframes(videoEl, startSec, endSec, intervalSec = 1.75, maxFrames = 16) {
       const span = Math.max(0.5, endSec - startSec);
       const count = Math.min(maxFrames, Math.max(4, Math.ceil(span / intervalSec)));
       const frames = [];
       const canvas = document.createElement('canvas');
-      canvas.width = 640;
-      canvas.height = Math.max(180, Math.round(640 * ((videoEl.videoHeight || 360) / (videoEl.videoWidth || 640))));
+      const vw = videoEl.videoWidth || 640;
+      const vh = videoEl.videoHeight || 360;
+      // Cap longest side to 512px so vertical (9:16) dramas stay lightweight and fast
+      const maxSide = 512;
+      const scale = Math.min(1, maxSide / Math.max(vw, vh));
+      canvas.width = Math.max(180, Math.round(vw * scale));
+      canvas.height = Math.max(180, Math.round(vh * scale));
       const ctx = canvas.getContext('2d');
       const prevTime = videoEl.currentTime;
       const wasPaused = videoEl.paused;
@@ -2276,7 +2387,7 @@
           videoEl.currentTime = ts;
         });
         ctx.drawImage(videoEl, 0, 0, canvas.width, canvas.height);
-        const dataUrl = canvas.toDataURL('image/jpeg', 0.72);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.68);
         frames.push({ timestamp: ts, base64: dataUrl.split(',')[1] });
       }
 
@@ -2466,7 +2577,7 @@ Return ONLY valid JSON.`;
         }
       };
 
-      const result = await fetchWithRetry(GEMINI_TEXT_URL, {
+      const result = await fetchWithRetry(getGeminiTextUrl(), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
@@ -2568,6 +2679,7 @@ Return ONLY valid JSON.`;
         let collectedCues = [];
         let detectedTitle = '';
         let failedWindows = 0;
+        let lastWindowErr = null;
 
         for (let wIdx = 0; wIdx < windows.length; wIdx++) {
           const win = windows[wIdx];
@@ -2578,7 +2690,7 @@ Return ONLY valid JSON.`;
             basePct
           );
 
-          const frames = await extractWindowKeyframes(el.mainVideo, win.start, win.end, 1.25, 24);
+          const frames = await extractWindowKeyframes(el.mainVideo, win.start, win.end, 1.75, 16);
           const audioSlice = useDirectShortVideo
             ? { base64: null }
             : await sliceAudioWindowWavBase64(audioObj, win.start, win.end);
@@ -2604,11 +2716,26 @@ Return ONLY valid JSON.`;
             if (winRes.cues.length > 0) collectedCues.push(...winRes.cues);
           } catch (winErr) {
             failedWindows++;
+            lastWindowErr = winErr;
+            // Stop immediately if API key is missing/invalid (400/401/403)
+            if (winErr && (winErr.status === 400 || winErr.status === 401 || winErr.status === 403)) {
+              break;
+            }
           }
 
           if (wIdx < windows.length - 1) {
             await new Promise(r => setTimeout(r, 350));
           }
+        }
+
+        if (collectedCues.length === 0 && lastWindowErr) {
+          const msg = String(lastWindowErr.message || '');
+          const isAuthErr = lastWindowErr.status === 400 || lastWindowErr.status === 401 || lastWindowErr.status === 403 || /API key|PERMISSION_DENIED|UNAUTHENTICATED/i.test(msg);
+          if (isAuthErr) {
+            el.apiKeyModal.classList.remove('hidden');
+            throw new Error('Gemini API Key မထည့်ရသေးပါ (သို့မဟုတ်) မမှန်ကန်ပါ။ GitHub Pages တွင် အသုံးပြုရန် အပေါ်ဘားရှိ "API Key" ခလုတ်တွင် Google AI Studio မှ Gemini API Key ထည့်သွင်းပေးပါ။');
+          }
+          throw lastWindowErr;
         }
 
         let normalizedSubs = mergeAndDeduplicateCues(collectedCues, duration);
@@ -3015,7 +3142,7 @@ Return ONLY valid JSON.`;
         }
       };
 
-      const res = await fetchWithRetry(GEMINI_TTS_URL, {
+      const res = await fetchWithRetry(getGeminiTtsUrl(), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
@@ -3813,6 +3940,7 @@ Return ONLY valid JSON.`;
     updateOrigAudioUi();
     updateSubtitleAppearance();
     updateWatermarkOverlay();
+    updateApiKeyStatusUi();
     renderSrtList();
     updateExportGateState();
     initPwaSystem();
